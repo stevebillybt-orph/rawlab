@@ -1,0 +1,70 @@
+<!doctype html><html lang="zh-HK"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>RawLab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#181918;background:#fafaf7;font:14px Arial,sans-serif}header,nav,.row,footer{display:flex;align-items:center;gap:10px}header{padding:16px 3vw;border-bottom:1px solid #ccc}strong{font-size:21px;letter-spacing:-1px}i{width:29px;height:25px;background:repeating-linear-gradient(90deg,#171819 0 7px,transparent 7px 10px);transform:skew(-19deg)}small,output,footer{font:12px monospace}small{color:#666}button,select,input[type=text],label.upload{border:1px solid #ccc;background:transparent;color:inherit;cursor:pointer;border-radius:7px;padding:11px 13px;font:600 14px Arial;text-align:center}button:hover,label.upload:hover{background:#ddd}button.active,#save{background:#191a19;color:white;border-color:#191a19}#save{margin-left:auto}nav{padding:13px 3vw;gap:6px}nav button{border:0}nav span{font:11px monospace;margin-right:8px;color:#999}main{display:grid;grid-template-columns:1fr 344px;border-top:1px solid #ccc;min-height:calc(100dvh - 135px)}article{background:radial-gradient(#c4c5bf .75px,transparent 1px) 0 0/14px 14px,#e7e8e3;display:grid;place-content:center;gap:16px;padding:24px 0}#art{width:min(74vh,calc(94vw - 344px));aspect-ratio:1;box-shadow:0 4px 18px #0002;touch-action:none;cursor:grab}svg{display:block;width:100%;height:100%;user-select:none}aside{padding:25px;border-left:1px solid #ccc}h1{font-size:26px;letter-spacing:-1px;margin:0}p{font-size:13px;line-height:1.6;color:#60625e;margin:8px 0 20px}.row{justify-content:space-between;margin:12px 0}.row>*{flex:1}input[type=range]{width:100%;accent-color:#20211f;margin:9px 0 0;cursor:pointer}output{float:right}section{padding:11px 0;border-top:1px solid #ddd}select,input[type=text]{width:100%;font-size:16px}input[type=color]{width:100%;height:35px;border:0;background:none;padding:0}footer{justify-content:space-between;color:#545551}#new{background:#ff5524;border-color:#ff5524;color:#111}#new:hover{background:#ff7149}label{display:block}input[type=file]{display:none}
+@media(max-width:760px){header{padding:10px 16px}header small{display:none}nav{padding:7px;justify-content:center}nav button{font-size:12px;padding:10px 6px;flex:1;white-space:nowrap}nav span{display:none}main{display:block}article{padding:15px 0;gap:10px}#art{width:min(89vw,47dvh)}aside{border:0;padding:16px 20px}h1{font-size:21px}p{margin:5px 0 10px}footer{font-size:11px}strong{font-size:19px}}
+</style>
+<header><i></i><strong>RawLab</strong><small> / CREATIVE TOOLS</small><button id=save>Export SVG ↓</button></header>
+<nav></nav><main><article><div id=art></div><footer><span>1000 × 1000</span><span id=status></span></footer></article><aside><h1></h1><p></p><div id=panel></div></aside></main>
+<script>
+const $=s=>document.querySelector(s),art=$('#art'),names=['Controlled Chaos','Typography','Vector Dither'],paper='#fff9e9',inks=['#fe4c17','#163fe8','#181918'],defaults=[
+{shape:'Mixed',count:49,size:68,spread:84,rotation:90,gravity:35,bounce:65,seed:27},
+{word:'GRAVITY',mode:'Wave',font:'Arial',amp:105,freq:2,speed:30,tilt:22,ink:'#181918',bg:'#ff5729'},
+{mode:'Bayer 8×8',source:'Sphere',pitch:9,angle:35,contrast:115,level:50,ink:'#153dec',bg:paper,invert:false}];
+let states=defaults.map(x=>({...x})),t=0,c,bodies=[],run=false,phase=0,drag=null,img=null,last=0;
+const row=x=>'<div class=row>'+x+'</div>',btn=(id,label)=>'<button id="'+id+'">'+label+'</button>',opt=(k,a)=>'<select aria-label="'+k+'" id="'+k+'">'+a.map(v=>'<option '+(c[k]==v?'selected':'')+'>'+v+'</option>').join('')+'</select>',range=(k,l,min,max)=>'<section><label>'+l+'<output id="o'+k+'">'+c[k]+'</output><input type=range id="'+k+'" min='+min+' max='+max+' value='+c[k]+'></label></section>',colors=()=>row(['ink','bg'].map(k=>'<label>'+k.toUpperCase()+'<input type=color id="'+k+'" value="'+c[k]+'"></label>').join(''));
+function show(n){
+run=false;drag=null;t=n;c=states[t];phase=0;
+$('nav').innerHTML=names.map((x,j)=>'<button class="'+(t===j?'active':'')+'" onclick="show('+j+')"><span>'+["02","03","01"][j]+'</span>'+x+'</button>').join('');
+$('h1').textContent=t==1?'Typography Playground':names[t];$('p').textContent=['拖動圖形改構圖，撳 Play 睇重力碰撞。用相同 Seed 可以重現初始排列。','輸入中英文字，試吓波浪、拉伸或重力。撳 Freeze 定格，再匯出可編輯文字。','匯入圖片或用內置漸變，對比方格仿色同圓點網紋。圖片只喺本機處理。'][t];
+let play=row(btn('play','▶ Play')+btn('reset','↺ Reset'));
+$('#panel').innerHTML=t==0?row(btn('new','Shuffle ↗')+btn('play','▶ Play')+btn('reset','↺ Reset'))+opt('shape',['Mixed','Discs','Stars','Rings','Stripes'])+range('count','數量  /  Count',4,100)+range('size','大小  /  Scale',20,120)+range('spread','分散  /  Spread',10,100)+range('rotation','旋轉  /  Rotation',0,180)+range('gravity','重力  /  Gravity',-100,100)+range('bounce','彈力  /  Bounce',0,97)+range('seed','Seed',1,999):
+t==1?play+'<input type=text id=word maxlength=18 aria-label="文字">'+row(opt('mode',['Wave','Elastic','Gravity','Vortex'])+opt('font',['Arial','Georgia','monospace']))+range('amp','幅度  /  Amount',0,200)+range('freq','頻率  /  Frequency',1,6)+range('speed','速度  /  Speed',1,100)+range('tilt','旋轉  /  Tilt',0,90)+colors():
+row('<label class=upload>＋ 匯入圖片<input id=file type=file accept="image/png,image/jpeg,image/webp"></label>'+btn('reset','↺ Reset'))+opt('mode',['Bayer 8×8','Bayer 4×4','Halftone'])+row(opt('source',['Sphere','Linear','Radial','Solid',...(img?['Image']:[])])+btn('flip','反相 ⇄'))+range('pitch','格距  /  Pitch',5,50)+range('angle','角度  /  Angle',0,360)+range('contrast','反差  /  Contrast',0,250)+range('level','濃度  /  Density',0,100)+colors();
+if(t==1)$('#word').value=c.word;
+$('#reset').onclick=()=>{states[t]={...defaults[t]};show(t)};
+if(!t)$('#new').onclick=()=>{c.seed=1+Math.floor(Math.random()*999);show(0)};
+if(t<2)$('#play').onclick=()=>{run=!run;$('#play').textContent=run?'Ⅱ Freeze':'▶ Play';draw()};
+else{$('#flip').onclick=()=>{c.invert=!c.invert;draw()};$('#file').onchange=e=>{let f=e.target.files[0];if(!f)return;let a=new Image(),u=URL.createObjectURL(f);a.onload=()=>{URL.revokeObjectURL(u);img=a;states[2].source='Image';if(t==2)show(2)};a.onerror=()=>{URL.revokeObjectURL(u);alert('請試 JPG 或 PNG')};a.src=u}}
+for(let k in c){let el=$('#'+k);if(el)el.oninput=()=>{let o=$('#o'+k);c[k]=o?+el.value:el.value;if(o)o.textContent=c[k];if(!['bounce','gravity','speed','ink','bg'].includes(k))init();draw()}}
+init();draw()}
+const esc=x=>x.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'),clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+function init(){bodies=[];let s=c.seed||18,rnd=()=>((s=Math.imul(1664525,s)+1013904223>>>0)/4294967296);
+if(t==2)return;
+let letters=Array.from(c.word||' '),n=t?letters.length:c.count;
+for(let i=0;i<n;i++){let r=t?Math.min(92,420/n):c.size*(.36+rnd()**2*1.52),x=t?500+(i-(n-1)/2)*2.1*r:500+(rnd()-.5)*c.spread*11,y=t?300+Math.sin(i*2)*c.amp:500+(rnd()-.5)*c.spread*11;
+bodies.push({x,y,r,vx:rnd()*6-3,vy:rnd()*6-3,a:(rnd()*2-1)*(t?c.tilt:c.rotation),spin:rnd()*3-1.5,col:inks[Math.floor(rnd()*3)],letter:letters[i],shape:c.shape=='Mixed'?['Discs','Stars','Rings','Stripes'][i%4]:c.shape})}}
+function step(dt){let g=t?c.amp/230:c.gravity/110,e=t?.65:c.bounce/100;
+for(let b of bodies)if(b!==drag){b.vy+=g*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.a+=b.spin*dt}
+for(let i=0;i<bodies.length;i++){let a=bodies[i];for(let b of bodies.slice(i+1)){let x=b.x-a.x,y=b.y-a.y,d=Math.hypot(x,y)||.01,h=b.r+a.r-d;if(h<=0)continue;x/=d;y/=d;let v=Math.min(0,(b.vx-a.vx)*x+(b.vy-a.vy)*y)*(1+e),w=a===drag?0:b===drag?1:b.r**2/(a.r**2+b.r**2);
+for(let [j,f] of [[a,w],[b,w-1]]){j.x-=x*h*f;j.y-=y*h*f;j.vx+=x*v*f;j.vy+=y*v*f}}
+if(a===drag)continue;
+for(let k of ['x','y']){let z=clamp(a[k],a.r,1000-a.r);if(z!=a[k]){a[k]=z;a['v'+k]*=-e;a.spin*=.95;a.vx*=.98}}}}
+function shape(b,i){let r=b.r;if(b.shape=='Discs')return '<circle r="'+r+'"/>';if(b.shape=='Rings')return '<circle r="'+r*.71+'" stroke="'+b.col+'" stroke-width="'+r*.58+'" fill="none"/>';
+if(b.shape=='Stripes')return Array.from({length:9},(_,j)=>{let y=(j-4)*r/4.6,x=Math.sqrt(r*r-y*y);return '<rect x="'+(-x)+'" y="'+(y-r*.069)+'" width="'+2*x+'" height="'+r*.138+'"/>'}).join('');
+return '<polygon points="'+Array.from({length:28},(_,j)=>[Math.cos(j*Math.PI/14),Math.sin(j*Math.PI/14)].map(x=>x*r*(j%2?.52:1)).join(',')).join(' ')+'"/>'}
+function type(b,i){let x=b.x,y=b.y,a=b.a,s=1,u=i/Math.max(1,bodies.length-1),p=u*c.freq*Math.PI*2+phase+.4;
+if(c.mode!='Gravity'){y=500;a=c.tilt*Math.cos(p);
+if(c.mode=='Wave')y+=Math.sin(p)*c.amp*1.35;
+if(c.mode=='Elastic')s=1+c.amp/85*(1+Math.sin(p));
+if(c.mode=='Vortex'){p=i/bodies.length*2*Math.PI+phase;let r=155+c.amp+Math.sin(p*c.freq)*35;x=500+r*Math.cos(p);y=500+r*Math.sin(p);a+=90+p*180/Math.PI}}
+return '<text transform="translate('+x+' '+y+') rotate('+a+') scale(1 '+s+')" y="'+b.r*.67+'" text-anchor="middle" font-size="'+b.r*2.06+'" font-weight="900" font-family="'+c.font+'" fill="'+c.ink+'">'+esc(b.letter)+'</text>'}
+function bayer(x,y,n){return n==1?0:bayer(x>>1,y>>1,n/2)+n*n/4*[0,2,3,1][(x%2)+2*(y%2)]}
+function dots(){let n=Math.round(1000/c.pitch),h=1000/n,m=c.mode=='Bayer 4×4'?4:8,a=c.angle*Math.PI/180,buf,str='',count=0;
+if(c.source=='Image'){let l=document.createElement('canvas');l.width=l.height=n;let ctx=l.getContext('2d'),k=n/Math.max(img.width,img.height),w=img.width*k,z=img.height*k;ctx.drawImage(img,(n-w)/2,(n-z)/2,w,z);buf=ctx.getImageData(0,0,n,n).data}
+for(let j=0;j<n;j++){let start=-1;for(let i=0;i<=n;i++){let x=(i+.5)/n-.5,y=(j+.5)/n-.5,d=Math.hypot(x,y),v=x*Math.cos(a)+y*Math.sin(a),q=.5,mask=i<n;
+switch(c.source){case 'Sphere':mask=mask&&d<.433;q=.58+v*1.12-.36*Math.sqrt(Math.max(0,1-(d/.433)**2));break;case 'Linear':q+=v;break;case 'Radial':q=d*1.8;break;case 'Image':let k=(j*n+i)*4;mask=mask&&buf[k+3]>0;q=(1-(buf[k]*.2126+buf[k+1]*.7152+buf[k+2]*.0722)/255)*buf[k+3]/255;break}
+q=clamp((q-.5)*c.contrast/100+c.level/100,0,1);if(c.invert)q=1-q;
+if(c.mode=='Halftone'){if(mask&&q>.001){str+='<circle cx="'+(i+.5)*h+'" cy="'+(j+.5)*h+'" r="'+h*.5*Math.sqrt(q)+'"/>';count++}}
+else if(mask&&q>(bayer(i,j,m)+.5)/(m*m)){if(start<0)start=i}
+else if(start>=0){str+='<rect x="'+start*h+'" y="'+j*h+'" width="'+(i-start)*h+'" height="'+h+'"/>';start=-1;count++}
+}}
+$('#status').textContent=count+' SHAPES';return '<g fill="'+c.ink+'" shape-rendering="'+(c.mode=='Halftone'?'geometricPrecision':'crispEdges')+'">'+str+'</g>'}
+function draw(){if(t<2)$('#status').textContent=t?c.mode.toUpperCase():'SEED '+c.seed;
+art.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 1000 1000"><rect width="1000" height="1000" fill="'+(c.bg||paper)+'"/>'+(t==2?dots():bodies.map((b,i)=>t?type(b,i):'<g transform="translate('+b.x+' '+b.y+') rotate('+b.a+')" fill="'+b.col+'">'+shape(b,i)+'</g>').join(''))+'</svg>'}
+function point(e){let r=art.getBoundingClientRect();return [(e.clientX-r.left)*1000/r.width,(e.clientY-r.top)*1000/r.height]}
+art.onpointerdown=e=>{if(t&&c.mode!='Gravity')return;let [x,y]=point(e);drag=bodies.slice().reverse().find(b=>Math.hypot(x-b.x,y-b.y)<b.r*1.1);if(drag)art.setPointerCapture(e.pointerId)};
+art.onpointermove=e=>{if(!drag)return;let [x,y]=point(e);drag.vx=clamp(x-drag.x,-16,16);drag.vy=clamp(y-drag.y,-16,16);drag.x=x;drag.y=y;draw()};art.onlostpointercapture=art.onpointercancel=art.onpointerup=()=>drag=null;
+function tick(ms){let dt=Math.min(2,(ms-last)/16.67);last=ms;if(run){if(t)dt*=c.speed/30;phase+=dt*.04;if(!t||c.mode=='Gravity'){let n=Math.ceil(dt);for(let i=0;i<n;i++)step(dt/n)}draw()}requestAnimationFrame(tick)}
+$('#save').onclick=()=>{if(run)$('#play').click();let a=document.createElement('a');a.download='RawLab-'+names[t].replaceAll(' ','-')+'.svg';a.href=URL.createObjectURL(new Blob([art.innerHTML],{type:'image/svg+xml'}));document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000)};
+show(0);requestAnimationFrame(tick)
+</script></html>
